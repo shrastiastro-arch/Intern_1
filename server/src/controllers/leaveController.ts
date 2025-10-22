@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import asyncHandler from 'express-async-handler';
-import prisma from '../db.js';
+import prisma from '../db';
 import { LeaveStatus, LeaveType } from '@prisma/client';
 
 // @desc    Get all leave requests (Admin/HR/Manager)
@@ -29,25 +29,39 @@ export const getMyLeaveRequests = asyncHandler(async (req: any, res: Response) =
 // @access  Private
 export const getAllLeaveBalances = asyncHandler(async (req: Request, res: Response) => {
     const balances = await prisma.leaveBalance.findMany();
-    // Group by employeeId
-    const grouped = balances.reduce((acc, current) => {
-        acc[current.employeeId] = acc[current.employeeId] || { employeeId: current.employeeId, balances: [] };
-        acc[current.employeeId].balances.push({ type: current.type, total: current.total, used: current.used, pending: current.pending });
-        return acc;
-    }, {} as Record<string, { employeeId: string, balances: any[] }>);
-    res.json(Object.values(grouped));
+    const formattedBalances = balances.map(balance => ({
+        employeeId: balance.employeeId,
+        balances: [
+            { type: 'Annual', total: balance.annual, used: balance.annualUsed, pending: balance.annualPending },
+            { type: 'Sick', total: balance.sick, used: balance.sickUsed, pending: balance.sickPending },
+            { type: 'Casual', total: balance.casual, used: balance.casualUsed, pending: balance.casualPending },
+            { type: 'Unpaid', total: balance.unpaid, used: balance.unpaidUsed, pending: balance.unpaidPending },
+        ]
+    }));
+    res.json(formattedBalances);
 });
 
 // @desc    Get my leave balances
 // @route   GET /api/leaves/balances/my
 // @access  Private
 export const getMyLeaveBalances = asyncHandler(async (req: any, res: Response) => {
-    const balances = await prisma.leaveBalance.findMany({
+    const balance = await prisma.leaveBalance.findUnique({
         where: { employeeId: req.user.id }
     });
+    
+    if (!balance) {
+        res.status(404);
+        throw new Error('Leave balance not found');
+    }
+    
     const response = {
         employeeId: req.user.id,
-        balances: balances.map(b => ({ type: b.type, total: b.total, used: b.used, pending: b.pending }))
+        balances: [
+            { type: 'Annual', total: balance.annual, used: balance.annualUsed, pending: balance.annualPending },
+            { type: 'Sick', total: balance.sick, used: balance.sickUsed, pending: balance.sickPending },
+            { type: 'Casual', total: balance.casual, used: balance.casualUsed, pending: balance.casualPending },
+            { type: 'Unpaid', total: balance.unpaid, used: balance.unpaidUsed, pending: balance.unpaidPending },
+        ]
     };
     res.json(response);
 });
@@ -55,17 +69,53 @@ export const getMyLeaveBalances = asyncHandler(async (req: any, res: Response) =
 // @desc    Submit a new leave request
 // @route   POST /api/leaves
 // @access  Private
-export const submitLeaveRequest = asyncHandler(async (req: any, res: Response) => {
+// @desc    Submit a new leave request
+// @route   POST /api/leaves
+// @access  Private
+export const createLeaveRequest = asyncHandler(async (req: any, res: Response) => {
     const { leaveType, startDate, endDate, reason } = req.body;
     const sDate = new Date(startDate);
     const eDate = new Date(endDate);
-    const days = (eDate.getTime() - sDate.getTime()) / (1000 * 3600 * 24) + 1;
+    const days = Math.ceil((eDate.getTime() - sDate.getTime()) / (1000 * 3600 * 24)) + 1;
 
-    const balance = await prisma.leaveBalance.findFirst({
-        where: { employeeId: req.user.id, type: leaveType }
+    const balance = await prisma.leaveBalance.findUnique({
+        where: { employeeId: req.user.id }
     });
 
-    if (leaveType !== LeaveType.Unpaid && (!balance || (balance.total - balance.used - balance.pending) < days)) {
+    if (!balance) {
+        res.status(400);
+        throw new Error('Leave balance not found');
+    }
+
+    // Check available balance based on leave type
+    let availableBalance = 0;
+    let currentUsed = 0;
+    let currentPending = 0;
+
+    switch (leaveType) {
+        case LeaveType.Annual:
+            availableBalance = balance.annual;
+            currentUsed = balance.annualUsed;
+            currentPending = balance.annualPending;
+            break;
+        case LeaveType.Sick:
+            availableBalance = balance.sick;
+            currentUsed = balance.sickUsed;
+            currentPending = balance.sickPending;
+            break;
+        case LeaveType.Casual:
+            availableBalance = balance.casual;
+            currentUsed = balance.casualUsed;
+            currentPending = balance.casualPending;
+            break;
+        case LeaveType.Unpaid:
+            availableBalance = 999; // Unlimited unpaid leave
+            currentUsed = balance.unpaidUsed;
+            currentPending = balance.unpaidPending;
+            break;
+    }
+
+    if (leaveType !== LeaveType.Unpaid && (availableBalance - currentUsed - currentPending) < days) {
         res.status(400);
         throw new Error('Insufficient leave balance');
     }
@@ -86,12 +136,26 @@ export const submitLeaveRequest = asyncHandler(async (req: any, res: Response) =
     });
 
     // Update pending balance
-    if (leaveType !== LeaveType.Unpaid) {
-        await prisma.leaveBalance.update({
-            where: { id: balance!.id },
-            data: { pending: balance!.pending + days }
-        });
+    const updateData: any = {};
+    switch (leaveType) {
+        case LeaveType.Annual:
+            updateData.annualPending = currentPending + days;
+            break;
+        case LeaveType.Sick:
+            updateData.sickPending = currentPending + days;
+            break;
+        case LeaveType.Casual:
+            updateData.casualPending = currentPending + days;
+            break;
+        case LeaveType.Unpaid:
+            updateData.unpaidPending = currentPending + days;
+            break;
     }
+
+    await prisma.leaveBalance.update({
+        where: { employeeId: req.user.id },
+        data: updateData
+    });
 
     res.status(201).json(leaveRequest);
 });
@@ -99,7 +163,7 @@ export const submitLeaveRequest = asyncHandler(async (req: any, res: Response) =
 // @desc    Action a leave request (Approve/Reject)
 // @route   PUT /api/leaves/:id/action
 // @access  Private (Admin/HR/Manager)
-export const actionLeaveRequest = asyncHandler(async (req: Request, res: Response) => {
+export const updateLeaveRequestStatus = asyncHandler(async (req: Request, res: Response) => {
     const { status } = req.body;
     const requestId = req.params.id;
 
@@ -114,21 +178,43 @@ export const actionLeaveRequest = asyncHandler(async (req: Request, res: Respons
         data: { status }
     });
 
-    const balance = await prisma.leaveBalance.findFirst({
-        where: { employeeId: request.employeeId, type: request.leaveType }
+    const balance = await prisma.leaveBalance.findUnique({
+        where: { employeeId: request.employeeId }
     });
     
     if (balance) {
-        let used = balance.used;
-        if (status === LeaveStatus.Approved) {
-            used += request.days;
+        const updateData: any = {};
+        
+        switch (request.leaveType) {
+            case LeaveType.Annual:
+                updateData.annualPending = balance.annualPending - request.days;
+                if (status === LeaveStatus.Approved) {
+                    updateData.annualUsed = balance.annualUsed + request.days;
+                }
+                break;
+            case LeaveType.Sick:
+                updateData.sickPending = balance.sickPending - request.days;
+                if (status === LeaveStatus.Approved) {
+                    updateData.sickUsed = balance.sickUsed + request.days;
+                }
+                break;
+            case LeaveType.Casual:
+                updateData.casualPending = balance.casualPending - request.days;
+                if (status === LeaveStatus.Approved) {
+                    updateData.casualUsed = balance.casualUsed + request.days;
+                }
+                break;
+            case LeaveType.Unpaid:
+                updateData.unpaidPending = balance.unpaidPending - request.days;
+                if (status === LeaveStatus.Approved) {
+                    updateData.unpaidUsed = balance.unpaidUsed + request.days;
+                }
+                break;
         }
+
         await prisma.leaveBalance.update({
-            where: { id: balance.id },
-            data: {
-                pending: balance.pending - request.days,
-                used,
-            }
+            where: { employeeId: request.employeeId },
+            data: updateData
         });
     }
 

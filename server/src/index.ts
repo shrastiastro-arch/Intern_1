@@ -2,21 +2,19 @@ import express, { Request, Response } from 'express';
 import dotenv from 'dotenv';
 import cors from 'cors';
 import path from 'path';
-import { fileURLToPath } from 'url';
 
-import authRoutes from './routes/authRoutes.js';
-import employeeRoutes from './routes/employeeRoutes.js';
-import departmentRoutes from './routes/departmentRoutes.js';
-import attendanceRoutes from './routes/attendanceRoutes.js';
-import leaveRoutes from './routes/leaveRoutes.js';
-import payrollRoutes from './routes/payrollRoutes.js';
-import notificationRoutes from './routes/notificationRoutes.js';
-import holidayRoutes from './routes/holidayRoutes.js';
+const authRoutes = require('./routes/authRoutes');
+const employeeRoutes = require('./routes/employeeRoutes');
+const departmentRoutes = require('./routes/departmentRoutes');
+const attendanceRoutes = require('./routes/attendanceRoutes');
+const leaveRoutes = require('./routes/leaveRoutes');
+const payrollRoutes = require('./routes/payrollRoutes');
+const notificationRoutes = require('./routes/notificationRoutes');
+const holidayRoutes = require('./routes/holidayRoutes');
 
 dotenv.config();
 
-const __filename = fileURLToPath(import.meta.url);
-const __dirname = path.dirname(__filename);
+// __dirname is available in CommonJS
 
 const app = express();
 app.use(cors());
@@ -41,6 +39,6 @@ app.get('/api', (req: Request, res: Response) => {
     res.json({ message: 'HRMS API is running...' });
 });
 
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 3002;
 
 app.listen(PORT, () => console.log(`🚀 Server running on http://localhost:${PORT}`));

@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import asyncHandler from 'express-async-handler';
-import prisma from '../db.js';
+import prisma from '../db';
 import { AttendanceStatus } from '@prisma/client';
 
 // @desc    Get all attendance records (Admin/HR/Manager)

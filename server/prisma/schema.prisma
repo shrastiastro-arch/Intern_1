@@ -1,1 +1,205 @@
-~�er��z{l��������f���^��+&h
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Employee {
+  id           String         @id @default(cuid())
+  name         String
+  email        String         @unique
+  passwordHash String
+  role         String         @default("Employee") // Admin, HR, Manager, Employee
+  avatarUrl    String?
+  isMfaSetup   Boolean        @default(false)
+  mfaSecret    String?
+  
+  // Employee specific fields
+  employeeId   String         @unique
+  phone        String
+  departmentId String?
+  joinDate     DateTime       @default(now())
+  status       String         @default("Active") // Active, Inactive
+  employeeType String         @default("Permanent") // Permanent, Contract, Intern
+  salary       Float          @default(0)
+  
+  // Relations
+  department     Department?      @relation(fields: [departmentId], references: [id])
+  managedDept    Department?      @relation("DepartmentManager")
+  attendance     AttendanceRecord[]
+  leaveRequests  LeaveRequest[]
+  payrollRecords PayrollRecord[]
+  leaveBalances  LeaveBalance[]
+  assignedTasks  Task[]           @relation("TaskAssignee")
+  createdTasks   Task[]           @relation("TaskAssigner")
+  notifications  Notification[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("employees")
+}
+
+model Department {
+  id        String     @id @default(cuid())
+  name      String     @unique
+  managerId String?    @unique
+  
+  // Relations
+  manager   Employee?  @relation("DepartmentManager", fields: [managerId], references: [id])
+  employees Employee[]
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("departments")
+}
+
+model AttendanceRecord {
+  id         String           @id @default(cuid())
+  employeeId String
+  date       DateTime
+  status     String           @default("NotMarked") // Present, Absent, Leave, HalfDay, NotMarked
+  clockIn    DateTime?
+  clockOut   DateTime?
+  workHours  Int?             // in minutes
+  
+  // Relations
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([employeeId, date])
+  @@map("attendance_records")
+}
+
+model LeaveRequest {
+  id           String      @id @default(cuid())
+  employeeId   String
+  employeeName String
+  leaveType    String      // Annual, Sick, Casual, Unpaid
+  startDate    DateTime
+  endDate      DateTime
+  reason       String
+  status       String      @default("Pending") // Pending, Approved, Rejected
+  days         Int
+  
+  // Relations
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("leave_requests")
+}
+
+model LeaveBalance {
+  id         String    @id @default(cuid())
+  employeeId String    @unique
+  annual     Int       @default(20)
+  sick       Int       @default(10)
+  casual     Int       @default(5)
+  unpaid     Int       @default(0)
+  
+  // Used leave days
+  annualUsed Int @default(0)
+  sickUsed   Int @default(0)
+  casualUsed Int @default(0)
+  unpaidUsed Int @default(0)
+  
+  // Pending leave days
+  annualPending Int @default(0)
+  sickPending   Int @default(0)
+  casualPending Int @default(0)
+  unpaidPending Int @default(0)
+  
+  // Relations
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("leave_balances")
+}
+
+model PayrollRecord {
+  id               String        @id @default(cuid())
+  employeeId       String
+  month            Int
+  year             Int
+  basic            Float
+  hraAllowance     Float         @default(0)
+  specialAllowance Float         @default(0)
+  taxDeduction     Float         @default(0)
+  pfDeduction      Float         @default(0)
+  absenceDeduction Float         @default(0)
+  grossPay         Float
+  netPay           Float
+  status           String        @default("Pending") // Paid, Generated, Pending
+  
+  // Relations
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([employeeId, month, year])
+  @@map("payroll_records")
+}
+
+model Holiday {
+  id   String   @id @default(cuid())
+  date DateTime
+  name String
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@unique([date])
+  @@map("holidays")
+}
+
+model Notification {
+  id         String   @id @default(cuid())
+  employeeId String
+  title      String
+  message    String
+  timestamp  DateTime @default(now())
+  read       Boolean  @default(false)
+  link       String?
+  
+  // Relations
+  employee Employee @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("notifications")
+}
+
+model Task {
+  id          String       @id @default(cuid())
+  title       String
+  description String
+  status      String       @default("ToDo") // ToDo, InProgress, Done
+  priority    String       @default("Medium") // Low, Medium, High
+  dueDate     DateTime
+  assigneeId  String
+  assignerId  String
+  
+  // Relations
+  assignee Employee @relation("TaskAssignee", fields: [assigneeId], references: [id], onDelete: Cascade)
+  assigner Employee @relation("TaskAssigner", fields: [assignerId], references: [id], onDelete: Cascade)
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  
+  @@map("tasks")
+}

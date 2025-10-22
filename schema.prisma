@@ -1,1 +1,13 @@
-������^~)޲�^u�Zm���^����x�+&h�L�
+// This is a copy of the server/prisma/schema.prisma for reference
+// The actual schema used by the application is in server/prisma/schema.prisma
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+// See server/prisma/schema.prisma for the complete schema definition
