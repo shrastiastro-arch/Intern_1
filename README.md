@@ -1,107 +1,278 @@
-# HRMS - Complete Full-Stack HR Management System
+# 🏢 HRMS - Human Resource Management System
 
-This is a comprehensive, full-stack Human Resources Management System built with a modern technology stack. It provides a complete solution for managing employees, departments, attendance, leave, and payroll, secured with mandatory Multi-Factor Authentication.
+A comprehensive, full-stack Human Resource Management System built with modern technologies.
 
-## Features
+## ✨ Features
 
-- **Role-Based Access Control** (Admin, HR, Manager, Employee)
-- **Employee & Department Management** (CRUD operations)
-- **Persistent & Automated Attendance Tracking** with a backend-driven live timer that runs even when logged out.
-- **Leave Management** (requests, approvals, balances)
-- **Payroll Processing** and payslip generation
-- **Reporting Dashboard**
-- **Secure Authentication** with **mandatory Multi-Factor Authentication (MFA)** for all users.
+- 👥 **Employee Management** - Complete CRUD operations for employee data
+- 📊 **Dashboard** - Real-time insights and statistics
+- ⏰ **Attendance Tracking** - Clock in/out with automatic work hours calculation
+- 🏖️ **Leave Management** - Apply, approve, and track leave requests
+- 💰 **Payroll System** - Automated payroll generation and management
+- 🏢 **Department Management** - Organize employees by departments
+- 🔐 **Authentication & MFA** - Secure JWT-based auth with optional 2FA
+- 📱 **Responsive Design** - Works on desktop, tablet, and mobile
+- 📈 **Reports & Analytics** - Comprehensive reporting system
 
----
+## 🛠️ Tech Stack
 
-## Technology Stack
+### Frontend
+- React 18 with TypeScript
+- Vite for fast builds
+- Tailwind CSS for styling
+- Axios for API calls
 
-- **Frontend:** React, TypeScript, Vite, Tailwind CSS, Axios
-- **Backend:** Node.js, Express, TypeScript, Prisma ORM
-- **Database:** SQLite (zero-setup, file-based)
-- **Authentication:** JWT (JSON Web Tokens), `bcryptjs` for hashing, `speakeasy` for MFA
+### Backend
+- Node.js + Express
+- TypeScript
+- Prisma ORM
+- PostgreSQL database
+- JWT authentication
+- bcrypt for password hashing
+- Speakeasy for MFA
 
----
-
-## How to Set Up and Run the Project in VS Code
-
-Follow these simple, one-time setup steps to get the entire application running on your local machine.
+## 🚀 Quick Start
 
 ### Prerequisites
+- Node.js 18+
+- PostgreSQL 14+
+- npm or yarn
 
-- [Node.js](https://nodejs.org/) (version 18 or higher recommended)
-- [Visual Studio Code](https://code.visualstudio.com/) (or any other code editor)
+### Installation
 
-### Step 1: Open the Project in VS Code
+1. **Clone the repository** (if using git)
+   ```bash
+   git clone <your-repo-url>
+   cd workspace
+   ```
 
-1.  Unzip the project files into a folder on your computer.
-2.  Open VS Code.
-3.  Go to `File > Open Folder...` and select the main project folder (the one containing the `client` and `server` directories).
+2. **Install dependencies**
+   ```bash
+   # Install server dependencies
+   cd server
+   npm install
+   
+   # Install client dependencies
+   cd ../client
+   npm install
+   ```
 
-### Step 2: Install All Dependencies (One Command)
+3. **Set up PostgreSQL**
+   ```bash
+   # Create database
+   createdb hrms_db
+   
+   # Or using psql
+   psql -U postgres
+   CREATE DATABASE hrms_db;
+   \q
+   ```
 
-This command will install all the necessary packages for both the frontend and the backend at the same time.
+4. **Configure environment**
+   ```bash
+   # Server environment is already configured in server/.env
+   # Update DATABASE_URL if needed:
+   # DATABASE_URL="postgresql://postgres:postgres@localhost:5432/hrms_db?schema=public"
+   ```
 
-1.  Open the integrated terminal in VS Code by going to `Terminal > New Terminal`.
-2.  Make sure your terminal is in the root project directory (e.g., `hrms-fullstack`).
-3.  Run the following command:
+5. **Initialize database**
+   ```bash
+   cd server
+   npm run prisma:generate
+   npm run db:push
+   npm run db:seed
+   ```
 
-    ```bash
-    npm install
-    ```
+6. **Start the application**
+   
+   Terminal 1 (Backend):
+   ```bash
+   cd server
+   npm run dev
+   ```
+   
+   Terminal 2 (Frontend):
+   ```bash
+   cd client
+   npm run dev
+   ```
 
-### Step 3: Set Up the Database (One Command)
+7. **Access the app**
+   - Frontend: http://localhost:5173
+   - Backend API: http://localhost:3001
 
-This command will create your local SQLite database file and automatically fill it with the starting demo data.
+### Default Login Credentials
 
-1.  In the VS Code terminal, navigate into the `server` directory:
+| Role | Email | Password |
+|------|-------|----------|
+| Admin | admin@hrms.com | password123 |
+| HR | hr@hrms.com | password123 |
+| Manager | manager@hrms.com | password123 |
+| Employee | emily@hrms.com | password123 |
 
-    ```bash
-    cd server
-    ```
+## 📖 Documentation
 
-2.  Run the Prisma push command:
+For detailed setup instructions, troubleshooting, and deployment guide, see [IMPLEMENTATION_GUIDE.md](./IMPLEMENTATION_GUIDE.md)
 
-    ```bash
-    npx prisma db push
-    ```
-    *This will apply the schema and run the seed script.*
+## 🏗️ Project Structure
 
-### Step 4: Run the Full Application (One Command)
+```
+workspace/
+├── client/              # React frontend
+│   ├── src/
+│   │   ├── components/  # Reusable components
+│   │   ├── pages/       # Page components
+│   │   ├── services/    # API services
+│   │   └── types.ts     # Type definitions
+│   └── package.json
+│
+├── server/              # Express backend
+│   ├── src/
+│   │   ├── controllers/ # Business logic
+│   │   ├── routes/      # API routes
+│   │   ├── middleware/  # Middleware functions
+│   │   └── index.ts     # Entry point
+│   ├── prisma/
+│   │   ├── schema.prisma # Database schema
+│   │   └── seed.ts      # Seed data
+│   └── package.json
+│
+└── README.md
+```
 
-This final command starts both the backend API server and the frontend development server simultaneously.
+## 🔐 Security Features
 
-1.  In the terminal, navigate back to the main project root directory:
+- JWT-based authentication
+- Password hashing with bcrypt
+- Multi-factor authentication (MFA)
+- Role-based access control (RBAC)
+- Protected API routes
+- Secure password reset flow
 
-    ```bash
-    cd ..
-    ```
+## 🎯 Core Modules
 
-2.  Run the development script:
+1. **Authentication**
+   - Login/Logout
+   - Password reset
+   - MFA setup and verification
 
-    ```bash
-    npm run dev
-    ```
+2. **Employee Management**
+   - Add/Edit/Delete employees
+   - Employee profiles
+   - Avatar uploads
 
-After a few moments, your web browser should **automatically open** to `http://localhost:5173`, and the HRMS application will be fully running.
+3. **Attendance**
+   - Clock in/out
+   - Attendance history
+   - Work hours tracking
+
+4. **Leave Management**
+   - Leave applications
+   - Leave balances
+   - Approval workflow
+
+5. **Payroll**
+   - Salary management
+   - Payroll generation
+   - Payment tracking
+
+6. **Reports**
+   - Employee reports
+   - Attendance analytics
+   - Leave statistics
+
+## 🧪 Available Scripts
+
+### Server
+```bash
+npm run dev          # Start development server
+npm run build        # Build for production
+npm run start        # Start production server
+npm run db:push      # Push schema to database
+npm run db:seed      # Seed database with sample data
+```
+
+### Client
+```bash
+npm run dev          # Start development server
+npm run build        # Build for production
+npm run preview      # Preview production build
+npm run lint         # Run ESLint
+```
+
+## 🐳 Docker Support (Optional)
+
+Create a `docker-compose.yml` for easy PostgreSQL setup:
+
+```yaml
+version: '3.8'
+services:
+  postgres:
+    image: postgres:14-alpine
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgres
+      POSTGRES_DB: hrms_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+volumes:
+  postgres_data:
+```
+
+Run: `docker-compose up -d`
+
+## 📝 API Documentation
+
+### Authentication Endpoints
+- `POST /api/auth/login` - User login
+- `GET /api/auth/me` - Get current user
+- `PUT /api/auth/me` - Update profile
+- `PUT /api/auth/me/password` - Change password
+
+### Employee Endpoints
+- `GET /api/employees` - List all employees
+- `POST /api/employees` - Create employee
+- `PUT /api/employees/:id` - Update employee
+- `DELETE /api/employees/:id` - Delete employee
+
+### Attendance Endpoints
+- `GET /api/attendance/my` - Get my attendance
+- `POST /api/attendance/clockin` - Clock in
+- `POST /api/attendance/clockout` - Clock out
+
+### Leave Endpoints
+- `GET /api/leaves/my` - Get my leaves
+- `POST /api/leaves` - Apply for leave
+- `PUT /api/leaves/:id/action` - Approve/Reject leave
+
+For complete API documentation, see [IMPLEMENTATION_GUIDE.md](./IMPLEMENTATION_GUIDE.md#-api-endpoints)
+
+## 🤝 Contributing
+
+1. Fork the repository
+2. Create your feature branch (`git checkout -b feature/AmazingFeature`)
+3. Commit your changes (`git commit -m 'Add some AmazingFeature'`)
+4. Push to the branch (`git push origin feature/AmazingFeature`)
+5. Open a Pull Request
+
+## 📄 License
+
+This project is licensed under the MIT License.
+
+## 🆘 Support
+
+For issues and questions:
+1. Check the [IMPLEMENTATION_GUIDE.md](./IMPLEMENTATION_GUIDE.md)
+2. Review the troubleshooting section
+3. Open an issue on GitHub
+
+## 🎉 Acknowledgments
+
+Built with ❤️ using modern web technologies.
 
 ---
 
-## How to Access Frontend and Backend
-
-- **Frontend (Website):** `http://localhost:5173`
-  - This is where you will see and interact with the application.
-
-- **Backend (API):** `http://localhost:3001`
-  - You can open this URL in your browser to see a welcome message. The frontend communicates with this API in the background.
-
-## Demo Accounts
-
-You can log in with the following credentials. The password for all demo accounts is `password123`.
-
-- `admin@hrms.com`
-- `hr@hrms.com`
-- `manager@hrms.com`
-- `employee@hrms.com`
-
-**Note:** All users will be required to complete a one-time MFA setup upon their first login. You can use an authenticator app like Google Authenticator or Authy.
+**Made with React, Express, Prisma, and PostgreSQL**
