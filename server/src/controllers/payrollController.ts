@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import asyncHandler from 'express-async-handler';
-import prisma from '../db.js';
+import prisma from '../db';
 import { AttendanceStatus, EmployeeStatus, PayrollStatus } from '@prisma/client';
 
 // @desc    Get all payroll records
@@ -75,8 +75,11 @@ export const generatePayroll = asyncHandler(async (req: Request, res: Response) 
                 month,
                 year,
                 basic: parseFloat(basic.toFixed(2)),
-                allowances: { hra: parseFloat(hra.toFixed(2)), special: parseFloat(special.toFixed(2)) },
-                deductions: { tax: parseFloat(tax.toFixed(2)), providentFund: parseFloat(providentFund.toFixed(2)), absence: parseFloat(absenceDeduction.toFixed(2)) },
+                hraAllowance: parseFloat(hra.toFixed(2)),
+                specialAllowance: parseFloat(special.toFixed(2)),
+                taxDeduction: parseFloat(tax.toFixed(2)),
+                pfDeduction: parseFloat(providentFund.toFixed(2)),
+                absenceDeduction: parseFloat(absenceDeduction.toFixed(2)),
                 grossPay: parseFloat(grossPay.toFixed(2)),
                 netPay: parseFloat(netPay.toFixed(2)),
                 status: PayrollStatus.Generated,
@@ -92,7 +95,7 @@ export const generatePayroll = asyncHandler(async (req: Request, res: Response) 
 // @desc    Mark a payroll record as paid
 // @route   POST /api/payroll/:id/mark-paid
 // @access  Private (Admin/HR)
-export const markAsPaid = asyncHandler(async (req: Request, res: Response) => {
+export const markPayrollAsPaid = asyncHandler(async (req: Request, res: Response) => {
     const updatedRecord = await prisma.payrollRecord.update({
         where: { id: req.params.id },
         data: { status: PayrollStatus.Paid }

@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import asyncHandler from 'express-async-handler';
-import prisma from '../db.js';
+import prisma from '../db';
 import { Request, Response, NextFunction } from 'express';
 
 // Extend Express Request type to include user
@@ -50,4 +50,23 @@ const protect = asyncHandler(async (req: Request, res: Response, next: NextFunct
     }
 });
 
-export { protect };
+// Role-based middleware
+const adminOrHR = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    if (req.user && (req.user.role === 'Admin' || req.user.role === 'HR')) {
+        next();
+    } else {
+        res.status(403);
+        throw new Error('Access denied. Admin or HR role required.');
+    }
+});
+
+const adminOrHROrManager = asyncHandler(async (req: Request, res: Response, next: NextFunction) => {
+    if (req.user && (req.user.role === 'Admin' || req.user.role === 'HR' || req.user.role === 'Manager')) {
+        next();
+    } else {
+        res.status(403);
+        throw new Error('Access denied. Admin, HR, or Manager role required.');
+    }
+});
+
+export { protect, adminOrHR, adminOrHROrManager };

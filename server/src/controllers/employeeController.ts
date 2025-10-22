@@ -4,7 +4,7 @@ import { Buffer } from 'buffer';
 
 import { Request, Response } from 'express';
 import asyncHandler from 'express-async-handler';
-import prisma from '../db.js';
+import prisma from '../db';
 import bcrypt from 'bcryptjs';
 import speakeasy from 'speakeasy';
 import { UserRole } from '@prisma/client';
@@ -62,13 +62,14 @@ export const createEmployee = asyncHandler(async (req: any, res: Response) => {
     });
     
     // Create default leave balances
-    await prisma.leaveBalance.createMany({
-        data: [
-            { employeeId: employee.id, type: 'Annual', total: 20, used: 0, pending: 0 },
-            { employeeId: employee.id, type: 'Sick', total: 10, used: 0, pending: 0 },
-            { employeeId: employee.id, type: 'Casual', total: 5, used: 0, pending: 0 },
-            { employeeId: employee.id, type: 'Unpaid', total: 99, used: 0, pending: 0 },
-        ]
+    await prisma.leaveBalance.create({
+        data: {
+            employeeId: employee.id,
+            annual: 20,
+            sick: 10,
+            casual: 5,
+            unpaid: 0,
+        }
     });
 
     const { passwordHash: _, mfaSecret: __, ...newEmployee } = employee;

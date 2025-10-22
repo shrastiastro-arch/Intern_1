@@ -1,6 +1,6 @@
 import { Request, Response } from 'express';
 import asyncHandler from 'express-async-handler';
-import prisma from '../db.js';
+import prisma from '../db';
 
 // @desc    Get all notifications for a user
 // @route   GET /api/notifications
@@ -20,9 +20,16 @@ export const getNotifications = asyncHandler(async (req: any, res: Response) => 
 // @desc    Mark notifications as read
 // @route   POST /api/notifications/read
 // @access  Private
-export const markAsRead = asyncHandler(async (req: any, res: Response) => {
-    // In a real app, you might pass IDs to mark specific ones as read.
-    // This is a simplified "mark all" endpoint.
-    // For now, this logic will live on the client-side as it doesn't persist.
-    res.json({ message: 'Notifications marked as read (client-side simulation).' });
+export const markNotificationAsRead = asyncHandler(async (req: any, res: Response) => {
+    const notificationId = req.params.id;
+    
+    const notification = await prisma.notification.update({
+        where: { 
+            id: notificationId,
+            employeeId: req.user.id // Ensure user can only mark their own notifications as read
+        },
+        data: { read: true }
+    });
+    
+    res.json(notification);
 });

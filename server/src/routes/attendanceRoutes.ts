@@ -6,8 +6,8 @@ import {
   updateAttendanceStatus,
   getMyTodayAttendance,
   getMyAttendance,
-} from '../controllers/attendanceController.js';
-import { protect } from '../middleware/authMiddleware.js';
+} from '../controllers/attendanceController';
+import { protect } from '../middleware/authMiddleware';
 
 const router = express.Router();
 
@@ -19,4 +19,4 @@ router.post('/clockin', protect, clockIn);
 router.post('/clockout', protect, clockOut);
 router.put('/status', protect, updateAttendanceStatus); // Assumes admin/hr role check inside controller
 
-export default router;
+module.exports = router;

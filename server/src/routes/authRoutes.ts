@@ -8,8 +8,8 @@ import {
     resetPassword,
     setupMfa,
     verifyMfa,
-} from '../controllers/authController.js';
-import { protect } from '../middleware/authMiddleware.js';
+} from '../controllers/authController';
+import { protect } from '../middleware/authMiddleware';
 
 const router = express.Router();
 
@@ -28,4 +28,4 @@ router.route('/me')
 
 router.put('/me/password', protect, updatePassword);
 
-export default router;
+module.exports = router;
