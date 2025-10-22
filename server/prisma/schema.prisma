@@ -1,1 +1,182 @@
-~�er��z{l��������f���^��+&h
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum UserRole {
+  Admin
+  HR
+  Manager
+  Employee
+}
+
+enum EmployeeStatus {
+  Active
+  Inactive
+}
+
+enum EmployeeType {
+  Permanent
+  Contract
+  Intern
+}
+
+enum AttendanceStatus {
+  Present
+  Absent
+  Leave
+  HalfDay @map("Half-Day")
+  NotMarked @map("Not Marked")
+}
+
+enum LeaveType {
+  Annual
+  Sick
+  Casual
+  Unpaid
+}
+
+enum LeaveStatus {
+  Pending
+  Approved
+  Rejected
+}
+
+enum PayrollStatus {
+  Paid
+  Generated
+  Pending
+}
+
+model Employee {
+  id            String          @id @default(uuid())
+  name          String
+  email         String          @unique
+  passwordHash  String
+  role          UserRole        @default(Employee)
+  avatarUrl     String
+  isMfaSetup    Boolean         @default(false)
+  mfaSecret     String?
+  
+  employeeId    String          @unique
+  phone         String
+  departmentId  String
+  department    Department      @relation(fields: [departmentId], references: [id])
+  joinDate      DateTime
+  status        EmployeeStatus  @default(Active)
+  employeeType  EmployeeType
+  salary        Float
+  
+  attendanceRecords AttendanceRecord[]
+  leaveRequests     LeaveRequest[]
+  leaveBalances     LeaveBalance[]
+  payrollRecords    PayrollRecord[]
+  
+  createdAt     DateTime        @default(now())
+  updatedAt     DateTime        @updatedAt
+}
+
+model Department {
+  id        String      @id @default(uuid())
+  name      String      @unique
+  managerId String?
+  
+  employees Employee[]
+  
+  createdAt DateTime    @default(now())
+  updatedAt DateTime    @updatedAt
+}
+
+model AttendanceRecord {
+  id         String           @id @default(uuid())
+  employeeId String
+  employee   Employee         @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  date       DateTime
+  status     AttendanceStatus @default(NotMarked)
+  clockIn    DateTime?
+  clockOut   DateTime?
+  workHours  Int?             // in minutes
+  
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
+  
+  @@unique([employeeId, date])
+}
+
+model LeaveRequest {
+  id           String      @id @default(uuid())
+  employeeId   String
+  employee     Employee    @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  employeeName String
+  leaveType    LeaveType
+  startDate    DateTime
+  endDate      DateTime
+  reason       String
+  status       LeaveStatus @default(Pending)
+  days         Int
+  
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+}
+
+model LeaveBalance {
+  id         String    @id @default(uuid())
+  employeeId String
+  employee   Employee  @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  type       LeaveType
+  total      Int
+  used       Int       @default(0)
+  pending    Int       @default(0)
+  
+  createdAt  DateTime  @default(now())
+  updatedAt  DateTime  @updatedAt
+  
+  @@unique([employeeId, type])
+}
+
+model PayrollRecord {
+  id         String        @id @default(uuid())
+  employeeId String
+  employee   Employee      @relation(fields: [employeeId], references: [id], onDelete: Cascade)
+  month      Int
+  year       Int
+  basic      Float
+  allowances Json          // { hra: number, special: number }
+  deductions Json          // { tax: number, providentFund: number, absence: number }
+  grossPay   Float
+  netPay     Float
+  status     PayrollStatus @default(Pending)
+  
+  createdAt  DateTime      @default(now())
+  updatedAt  DateTime      @updatedAt
+  
+  @@unique([employeeId, month, year])
+}
+
+model Holiday {
+  id    String   @id @default(uuid())
+  date  DateTime @unique
+  name  String
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Notification {
+  id        String   @id @default(uuid())
+  title     String
+  message   String
+  timestamp DateTime @default(now())
+  read      Boolean  @default(false)
+  link      String?
+  
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
